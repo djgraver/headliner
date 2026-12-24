@@ -1,0 +1,5 @@
+work/
+node_modules/
+__pycache__/
+# made by tools/build/remover.sh
+split/six_*.bin

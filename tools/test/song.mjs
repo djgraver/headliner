@@ -1,0 +1,14 @@
+// Plays a whole song like a person would: walk on, seek, pause, resume, finish. usage: node song.mjs song|phone
+import {open,out} from '../page.mjs';
+const mt={js:'text/javascript',html:'text/html',json:'application/json',jpg:'image/jpeg',webp:'image/webp',mp3:'audio/mpeg',wasm:'application/wasm'};
+
+const site=await open();
+const which=process.argv[2],ph=which=='phone';const p=await site.browser.newPage({viewport:ph?{width:390,height:844}:{width:1100,height:640},hasTouch:ph});p.on('console',m=>{const t=m.text();if(!/Driver|ReadPixels/.test(t))console.log('>',t.slice(0,300))});p.on('pageerror',e=>console.log('ERR',e.message,e.stack?.split('\n')[1]));
+await p.addInitScript(()=>localStorage.setItem('stage.opt',JSON.stringify({detail:'low'})));
+await p.goto(`${site.url}index.html?debug`);await p.waitForFunction('window.READY',{timeout:60000});await p.waitForTimeout(1500);await p.screenshot({path:`${out}/menu_${which}.jpg`,type:'jpeg'});
+const lev=()=>p.evaluate(async()=>{const{snd}=D,A=n=>{const a=snd.ctx.createAnalyser();a.fftSize=32768;n.connect(a);return a},x={band:A(snd.band),crowd:A(snd.crowd),out:A(snd.out)};await new Promise(r=>setTimeout(r,900));const o={t:+D.t.toFixed(1),E:+D.E.toFixed(2)};for(const k in x){const d=new Float32Array(32768);x[k].getFloatTimeDomainData(d);o[k]=+(10*Math.log10(d.reduce((a,b)=>a+b*b,0)/32768+1e-9)).toFixed(1)}return JSON.stringify(o)});
+{await p.click('#go');await p.waitForFunction('D.mode=="show"',{timeout:30000});await p.waitForTimeout(1500);console.log('walk-on',await lev());for(let i=0;i<5;i++){await p.waitForTimeout(1500);await p.screenshot({path:`${out}/play_${which}_${i}.jpg`,type:'jpeg'})}console.log(await lev());await p.mouse.move(500,300);if(ph){await site.close();process.exit()}await p.click('#mx');await p.waitForTimeout(400);await p.screenshot({path:`${out}/mix_${which}.jpg`,type:'jpeg'});await p.click('#mx');
+ if(!ph){for(const v of [109]){const bx=await p.locator('#bar').boundingBox();const dur=await p.evaluate('D.song.dur');await p.mouse.click(bx.x+bx.width*v/dur,bx.y+20);await p.waitForTimeout(2500);console.log('seek',v,await lev())}
+ await p.click('#pz');await p.waitForTimeout(500);const t1=await p.evaluate('D.t');await p.waitForTimeout(700);console.log('paused moved',await p.evaluate('D.t')-t1);await p.click('#pz');await p.waitForTimeout(500);console.log('resumed',await p.evaluate('D.t')-t1);
+ const bx=await p.locator('#bar').boundingBox();const D=await p.evaluate('[D.song.dur,D.song.end]');await p.mouse.click(bx.x+bx.width*(D[1]-3)/D[0],bx.y+20);await p.waitForTimeout(5500);console.log('end',await lev());await p.waitForSelector('#card:not([hidden])',{timeout:20000});await p.screenshot({path:out+'/end.jpg',type:'jpeg'});await p.click('[data-a=menu]');await p.waitForTimeout(500);console.log('mode',await p.evaluate('D.mode'))}}
+await site.close();

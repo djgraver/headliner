@@ -1,0 +1,10 @@
+// runs the remover's network on WebGPU (software adapter here) and compares it with the plain route
+import {open} from '../page.mjs';
+const site=await open({extra:{'/t.html':'<!doctype html>'},args:['--enable-unsafe-webgpu','--enable-features=Vulkan','--use-webgpu-adapter=swiftshader','--ignore-gpu-blocklist']});const p=await site.browser.newPage();p.on('console',m=>console.log('>',m.text().slice(0,300)));p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto(`${site.url}t.html`);p.setDefaultTimeout(550000);
+console.log(await p.evaluate(async()=>{const a=await navigator.gpu?.requestAdapter();if(!a)return'no adapter';const ort=await import('/split/ort.js');ort.env.wasm.wasmPaths={mjs:location.origin+'/split/ortwasm.js',wasm:location.origin+'/split/ortwasm.wasm'};
+ const P=[];for(let i=0;i<3;i++)P.push(new Uint8Array(await(await fetch(`/split/six_${i}.bin`)).arrayBuffer()));const B=new Uint8Array(P.reduce((n,x)=>n+x.length,0));let o=0;for(const x of P){B.set(x,o);o+=x.length}
+ const mix=new Float32Array(2*343980).map((_,i)=>Math.sin(i*.05)*.3+Math.sin(i*i*1e-7)*.4),mag=new Float32Array(4*2048*336).map((_,i)=>Math.sin(i*.37)*.1);const F=()=>({mix:new ort.Tensor('float32',mix,[1,2,343980]),mag:new ort.Tensor('float32',mag,[1,4,2048,336])});
+ const out=[];for(const ep of[['wasm'],['webgpu','wasm']]){let t=performance.now();const s=await ort.InferenceSession.create(B,{executionProviders:ep});const c=performance.now()-t;t=performance.now();const r=await s.run(F());out.push({ep:ep[0],create:Math.round(c),run:Math.round(performance.now()-t),x:r.x.data,xt:r.xt.data});console.log(ep[0],'ran in',Math.round(performance.now()-t))}
+ const d=(a,b)=>{let e=0,m=0;for(let i=0;i<a.length;i++){e=Math.max(e,Math.abs(a[i]-b[i]));m=Math.max(m,Math.abs(a[i]))}return e.toExponential(1)+' of '+m.toFixed(3)};return JSON.stringify({adapter:a.info?.vendor+' '+a.info?.architecture+' '+a.info?.device,out:out.map(({ep,create,run})=>({ep,create,run})),x:d(out[0].x,out[1].x),xt:d(out[0].xt,out[1].xt)})}).catch(e=>'FAILED '+e.message.slice(0,700)));
+await site.close();
