@@ -1,6 +1,6 @@
 // Crowd surfing: someone gets hoisted up, is passed over people's heads to the front, and is set down in the pit.
 import * as T from '../lib/three.module.js';
-import {Rig} from './people.js';
+import {Rig,MOVE_IDS} from './people.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),PI=Math.PI,cl=T.MathUtils.clamp,R=(a,b)=>a+Math.random()*(b-a),sm=x=>{x=cl(x,0,1);return x*x*(3-2*x)};
 const LOOP=48,LIFT=40,UPHIGH=2.12;
 // Two strips of poses: riding on people's hands (a loop), and going from standing to lying down.
@@ -15,7 +15,7 @@ function strip(id,seed){const r=new Rig(id),f=id[0]=='F'?'f':'m',nb=r.list.lengt
  const t=new T.DataTexture(d,W,LOOP+LIFT,T.RGBAFormat,T.HalfFloatType);t.needsUpdate=true;return t}
 export class Surfer{
  constructor(crowd,scene){this.crowd=crowd;this.scene=scene;this.made={};this.on=false;this.pos=V();this.held=new Set();this.wait=R(45,95)}
- make(i){return this.made[i]??=(()=>{const c=this.crowd.ch[i],pose=strip(c.id,i),mv=Array.from({length:10},(_,k)=>new T.Vector4(k?LOOP:0,k?LIFT:LOOP,1e9,0)),M=c.M[0].map(s=>new T.ShaderMaterial({vertexShader:s.vertexShader,fragmentShader:s.fragmentShader,defines:{...s.defines},side:s.side,uniforms:{...s.uniforms,uPose:{value:pose},uMv:{value:mv}}}));
+ make(i){return this.made[i]??=(()=>{const c=this.crowd.ch[i],pose=strip(c.id,i),mv=Array.from({length:MOVE_IDS.length},(_,k)=>new T.Vector4(k?LOOP:0,k?LIFT:LOOP,1e9,0)),M=c.M[0].map(s=>new T.ShaderMaterial({vertexShader:s.vertexShader,fragmentShader:s.fragmentShader,defines:{...s.defines},side:s.side,uniforms:{...s.uniforms,uPose:{value:pose},uMv:{value:mv}}}));
   const p={x:0,y:0,z:0,r:0,mv:0,ph:0,tint:[.62,.6,.55],s:1},g=this.crowd.inst(c.G[0],[p]),o=new T.Mesh(g,M);o.frustumCulled=false;return{o,g}})()}
  // counts playing time; about every five minutes someone goes up
  tick(dt,playing,E,v){if(this.on||!playing)return false;this.wait-=dt;if(this.wait>0||E<.42)return false;this.wait=R(240,295);this.start(v);return true}

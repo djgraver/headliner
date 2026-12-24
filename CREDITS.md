@@ -11,21 +11,25 @@ Licence texts are in [licenses/](licenses/).
 | Runs the remover in the browser (`split/ort*`) | [ONNX Runtime Web](https://onnxruntime.ai) 1.30 | MIT |
 | Band sounds in the three songs | FluidR3 soundfont by Frank Wen | MIT |
 | Singer and crowd voices | [Piper](https://github.com/rhasspy/piper) voices trained on [VCTK](https://datashare.ed.ac.uk/handle/10283/3443) and [LibriTTS-R](http://www.openslr.org/141/) | CC BY 4.0 |
-| Applause and cheers mixed into `assets/audio` and `packs/sounds.bin` | [ESC-50](https://github.com/karolpiczak/ESC-50), clips listed below | CC BY-NC 3.0 |
+| Applause and cheers mixed into `assets/audio` and `packs/sounds.bin` | Recordings listed below | See below |
 
 The three songs were written for this game.
 
-## Applause clips
+## Applause and cheering
 
-All were layered, filtered and pitch-shifted. Because two of them are non-commercial, the crowd sounds can't be used commercially.
+All were cut up, layered, filtered and pitch-shifted. The Freesound clips were taken from [ESC-50](https://github.com/karolpiczak/ESC-50), a collection that is offered as a whole for non-commercial use (CC BY-NC 3.0). The licences of the clips themselves are listed here, and none of those is non-commercial.
 
-| Clip | By | Licence |
+| Recording | By | Licence |
 | --- | --- | --- |
-| [clapping](http://www.freesound.org/people/timtube/sounds/60900/) | timtube | CC BY-NC |
-| [strong clapping, 100 people](http://www.freesound.org/people/Robinhood76/sounds/218494/) | Robinhood76 | CC BY-NC |
-| audience clapping [02](http://www.freesound.org/people/klankbeeld/sounds/189828/), [05](http://www.freesound.org/people/klankbeeld/sounds/189833/), [06](http://www.freesound.org/people/klankbeeld/sounds/189832/), [08](http://www.freesound.org/people/klankbeeld/sounds/189836/), [10](http://www.freesound.org/people/klankbeeld/sounds/189838/) | klankbeeld | CC BY |
+| `cheer1.ogg` from [ClanLib](https://github.com/sphair/ClanLib) | The ClanLib Team | ClanLib licence, in [licenses/clanlib.txt](licenses/clanlib.txt) |
+| `sg_cheers.mp3` from C-evo | Steffen Gerlach | CC BY 3.0 |
+| [Clapping Small Room](http://www.freesound.org/people/sorohanro/sounds/104089/) | sorohanro | CC BY |
 | [clapping](http://www.freesound.org/people/SamKolber/sounds/205738/) | SamKolber | CC BY |
-| [Soft clapping](http://www.freesound.org/people/sonsdebarcelona/sounds/221950/) | sonsdebarcelona | CC BY |
+| audience clapping [02](http://www.freesound.org/people/klankbeeld/sounds/189828/), [06](http://www.freesound.org/people/klankbeeld/sounds/189832/), [08](http://www.freesound.org/people/klankbeeld/sounds/189836/) | klankbeeld | CC BY |
 | [Crowd clapping fast](http://www.freesound.org/people/IllusiaProductions/sounds/249937/) | IllusiaProductions | CC BY |
-| [clapping](http://www.freesound.org/people/Clagnut/sounds/149465/) | Clagnut | CC0 |
+| [Audience_Clapping_Int_1](http://www.freesound.org/people/Cell31_Sound_Productions/sounds/262957/) | Cell31_Sound_Productions | CC BY |
+| [Clap](http://www.freesound.org/people/therabidfrog/sounds/76408/) | therabidfrog | CC0 |
+| [Clapping, Medium Audience, slow to fast](http://www.freesound.org/people/issalcake/sounds/115920/) | issalcake | CC0 |
+| [Polite Clapping with no Yelling](http://www.freesound.org/people/dianadesim/sounds/130330/) | dianadesim | CC0 |
+| [Small Crowd Clapping 2](http://www.freesound.org/people/snakebarney/sounds/138114/) | snakebarney | CC0 |
 | cheering and clapping crowd [1](http://www.freesound.org/people/AlaskaRobotics/sounds/221568/), [2](http://www.freesound.org/people/AlaskaRobotics/sounds/221567/) | AlaskaRobotics | CC0 |

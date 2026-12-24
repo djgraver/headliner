@@ -15,6 +15,8 @@ h1{font-size:clamp(36px,5.4vw,52px)}h2{font-size:19px;margin-bottom:8px}
 .list{display:grid;gap:2px}.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:9px 12px;border-radius:4px;background:rgba(243,233,214,.07)}.row:hover{background:rgba(243,233,214,.15)}
 .row[aria-pressed=true]{background:var(--bone);color:var(--ink)}.row b{font-weight:700;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row span{margin-left:auto;white-space:nowrap;font-size:15px;opacity:.8}
 .wrap{display:flex;gap:2px}.wrap .row{flex:1}.x{width:44px;background:rgba(243,233,214,.07);border-radius:4px;font-size:20px;flex:none}.x:hover{background:rgba(243,233,214,.2)}
+#sl .no{font:400 17px "Bowlby One",Impact,sans-serif;font-style:normal;min-width:18px;color:var(--red)}.x.w{width:auto;padding:0 12px;font-size:15px;font-weight:600}
+#up{position:fixed;left:var(--pad);bottom:104px;pointer-events:none;text-shadow:0 2px 18px #000,0 0 4px #000;animation:in .5s}#up span{font-weight:600;font-size:18px}#up .big{font-size:clamp(30px,5vw,56px);max-width:80vw}@keyframes in{from{opacity:0;transform:translateX(-24px)}}
 .add{border:2px dashed rgba(243,233,214,.4);background:none}
 #go{background:var(--red);color:#fff;font:400 23px "Bowlby One",Impact,sans-serif;padding:15px 24px;border-radius:4px;width:100%;position:sticky;bottom:0;z-index:2;box-shadow:0 0 0 8px rgba(24,12,10,.9)}@media(max-height:520px){#go{position:static}}#go:hover{background:#ff5341}#go:disabled{opacity:.6}
 .f{display:flex;align-items:center;gap:12px}.f label{flex:none}input[type=text]{flex:1;background:rgba(243,233,214,.1);border:0;border-bottom:2px solid var(--bone);padding:10px;font-size:17px;border-radius:4px 4px 0 0;user-select:text;-webkit-user-select:text}
@@ -36,10 +38,11 @@ small,.s{font-size:14px;opacity:.82}p{margin:0}
 <canvas id="c" aria-label="View from the stage. Drag to look around."></canvas>
 <div id="menu" hidden><div class="in"><h1>Headliner</h1>
 <div><h2>Venue</h2><div class="list" id="vl"></div></div>
-<div><h2>Song</h2><div class="list" id="sl"></div></div><input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg" hidden>
+<div><h2 id="sh">Set list</h2><p class="s" style="margin:-4px 0 8px">Tap songs to put them in the set. They play in that order.</p><div class="list" id="sl"></div></div><input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.zip" multiple hidden>
 <div class="f"><label for="nm">Band name</label><input type="text" id="nm" maxlength="22" autocomplete="off"></div>
 <button id="go">Walk on stage</button><p class="s">Plug in your real guitar. The band plays everything else. <button id="cr" style="text-decoration:underline;padding:0">Credits</button></p></div></div>
-<div id="hud" class="off gone"><div id="chord"><span class="big" id="c1"></span><span class="n" id="c2"></span></div><div id="bar" role="slider" tabindex="0" aria-label="Place in the song" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div><button class="ib" id="pz">Pause</button><button class="ib" id="mx" aria-expanded="false">Mix</button><button class="ib" id="fs">Full screen</button></div>
+<div id="hud" class="off gone"><div id="chord"><span class="big" id="c1"></span><span class="n" id="c2"></span></div><div id="bar" role="slider" tabindex="0" aria-label="Place in the song" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div><button class="ib" id="pz">Pause</button><button class="ib" id="nx" hidden>Next song</button><button class="ib" id="mx" aria-expanded="false">Mix</button><button class="ib" id="fs">Full screen</button></div>
+<div id="up" hidden aria-live="polite"><span>Next up</span><div class="big" id="ut"></div></div>
 <div id="panel" hidden></div><div id="card" hidden><div></div></div>
 <div id="veil"><div class="big" id="vt">Loading in</div><p id="vs">Bringing the band to the venue</p><div class="pb"><i id="vp"></i></div></div>
 <script type="module" src="js/main.js"></script></body></html>

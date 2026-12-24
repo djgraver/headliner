@@ -33,48 +33,83 @@ def scream(f,rng):
 def save(n,x,pk=.8,br='112k'):
     x=x/np.abs(x).max()*pk;x=np.tanh(x*1.1)/np.tanh(1.1*pk)*pk
     sf.write(O+n+'.wav',x,FS);subprocess.run(['ffmpeg','-v','error','-y','-i',O+n+'.wav','-b:a',br,G+n+'.mp3'],check=True);print(n,len(x)/FS,os.path.getsize(G+n+'.mp3'))
-E_=WORK+'esc50/audio/'
+E_=WORK+'esc50/audio/';FR=WORK+'free/'
+S='spmab'
+# finger whistles: a quick rise, a hold and a fall, no two alike
+def whistle(rng):
+    d=rng.uniform(.35,.9);n=int(d*FS);u=np.linspace(0,1,n);f0=rng.uniform(1900,3000);f=f0*(1+rng.uniform(.15,.5)*np.sin(np.pi*np.clip(u*1.3,0,1))**2+.01*np.sin(2*np.pi*rng.uniform(6,11)*u*d))
+    if rng.random()<.4:f=f0*np.where(u<.4,.8+.9*u,1.35-.55*u)
+    x=np.sin(2*np.pi*np.cumsum(f)/FS)+.12*np.sin(4*np.pi*np.cumsum(f)/FS)+.05*rng.standard_normal(n);return (x*np.minimum(1,np.minimum(u*14,(1-u)*7))*.07).astype('float32')
+# lays recordings over one another round a loop, or from the start when `once` is set
+def lay(clips,n,N,rng,rate=(.88,1.12),once=0,gain=(.5,1)):
+    x=np.zeros((N,2),'float32')
+    for i in range(n):
+        a=pitch(clips[i%len(clips)],rng.uniform(*rate));h=min(FS//4,len(a)//3);w=np.ones(len(a),'float32');w[:h]=np.linspace(0,1,h);w[-h:]=np.linspace(1,0,h);a=a*w*rng.uniform(*gain);p=rng.uniform(.1,.9)
+        if once:o=int(rng.integers(0,max(1,int(N*once))));m=min(len(a),N-o);ii=o+np.arange(m);a=a[:m]
+        else:ii=(rng.integers(N)+np.arange(len(a)))%N
+        np.add.at(x[:,0],ii,a*np.cos(p*np.pi/2));np.add.at(x[:,1],ii,a*np.sin(p*np.pi/2))
+    return x/(np.sqrt((x**2).mean())+1e-9)*.1
+# single hand claps, cut out of recordings of people clapping
+def claps():
+    L=[]
+    for f in('2-76408-A','2-76408-B','2-76408-C','2-76408-D','1-104089-A','1-115920-A'):
+        a,r=sf.read(E_+f+'-22.wav',dtype='float32');e=np.sqrt(np.convolve(a**2,np.ones(64)/64,'same'));t=0
+        while t<len(a)-int(.12*FS):
+            w=e[t:t+int(.15*FS)]
+            if w.max()>.3*e.max():
+                k=t+int(w.argmax());s=max(0,k-int(.004*FS));q=a[s:s+int(.11*FS)].copy();q*=np.exp(-np.maximum(0,np.arange(len(q))/FS-.012)*28);L.append((q/(np.abs(q).max()+1e-6)).astype('float32'));t=k+int(.16*FS)
+            else:t+=int(.05*FS)
+    return L
 def one(k):
-    rng=np.random.default_rng(abs(hash(k))%2**31 if 0 else sum(map(ord,k)));V=WORK+'vo/'
-    ch=lambda:[rd(f) for f in sorted(glob.glob(V+'c[hl]_*.wav'))]
-    def sc():return [s for s in(scream(f,rng) for f in sorted(glob.glob(V+'vo_*.wav'))) if s is not None]
-    kind,sz=k.split('_')
+    rng=np.random.default_rng(sum(map(ord,k))+7);V=WORK+'vo/';kind,sz=k.split('_');i=S.index(sz)
+    vo=lambda p,st=1:[rd(f) for f in sorted(glob.glob(V+p+'_*.wav'))[::st]]
     esc=lambda *n:[rd(E_+x+'-22.wav') for x in n]
-    if kind=='mur':
-        c=ch();n,near,w,t,d={'s':(16,.8,.18,.5,7000),'p':(70,.45,.3,.9,5000),'m':(260,.15,.5,1.6,3500),'a':(700,.04,.7,2.6,2600),'b':(1300,.01,.8,3.6,2000)}[sz]
-        x=bed(c,n,18,rng,near=near,cut=({'s':2500,'p':2000,'m':1500,'a':1200,'b':900}[sz],8000));x=rev(x,t,w,dark=d)
-        if sz in 'sp':
-            for i in range(9 if sz=='s' else 14): # glasses
-                f=rng.uniform(2200,5200);m=int(.35*FS);T=np.arange(m)/FS;g=sum(np.sin(2*np.pi*f*q*T)*np.exp(-T*(14+9*q))/(q) for q in(1,1.47,2.09,2.56));o=rng.integers(len(x)-m);p=rng.random();x[o:o+m,0]+=g*.02*p*rng.uniform(.3,1);x[o:o+m,1]+=g*.02*(1-p)
+    if kind=='mur': # talk before and between songs
+        n,near,w,t,d,lo=[(16,.85,.14,.45,9000,3200),(80,.5,.24,.8,7500,3000),(280,.22,.38,1.4,6000,2600),(620,.1,.5,2.2,5000,2300),(900,.08,.4,1.6,5000,2300)][i];N=18*FS
+        x=bed(vo('ch')+vo('cl'),n,18,rng,near=near,cut=(lo,11000));x/=np.sqrt((x**2).mean())/.1
+        if i>1:x+=lay([lp(c,5000) for c in vo('sh',3)],[0,0,10,22,34][i],N,rng,gain=(.1,1))*[0,0,.25,.35,.5][i]
+        if i>2:x+=lay(esc('4-189836-A','3-138114-A'),12,N,rng)*.12
+        for _ in range([0,0,2,4,7][i]):
+            q=whistle(rng);o=int(rng.integers(N-len(q)));p=rng.random();q=lp(q,6000)*rng.uniform(.1,.35);x[o:o+len(q),0]+=q*p;x[o:o+len(q),1]+=q*(1-p)
+        x=rev(x,t,w,dark=d)
+        if i<2:
+            for _ in range(9 if i==0 else 14): # glasses
+                f=rng.uniform(2200,5200);m=int(.35*FS);T=np.arange(m)/FS;g=sum(np.sin(2*np.pi*f*q*T)*np.exp(-T*(14+9*q))/(q) for q in(1,1.47,2.09,2.56));o=rng.integers(len(x)-m);p=rng.random();x[o:o+m,0]+=g*.03*p*rng.uniform(.3,1);x[o:o+m,1]+=g*.03*(1-p)
         return save(k,x)
-    if kind=='cheer':
-        c=sc()+[rd(f) for f in sorted(glob.glob(V+'sh_*.wav'))[::4]]
-        n,near,w,t,d,cl,du={'s':(24,.9,.2,.5,8000,1500,4),'p':(90,.6,.35,.9,6000,2500,5),'m':(420,.3,.55,1.7,4500,2200,7),'a':(1500,.08,.75,2.8,3400,1900,9),'b':(2800,.03,.85,3.8,2800,1600,11)}[sz]
-        env=lambda r:min(.8,r.gamma(1.6,.13))
-        x=bed(c,n,du,rng,near=near,tenv=env,cut=(cl*1.6,9000));x/=np.abs(x).max()
-        real=esc('5-221567-A','5-221568-A') if 0 else [rd(E_+f) for f in('5-221567-A-22.wav','5-221568-A-22.wav')];N=len(x)
-        r=np.zeros_like(x)
-        for i in range({'s':1,'p':2,'m':4,'a':8,'b':12}[sz]):
-            a=pitch(real[i%2],rng.uniform(.85,1.1));o=rng.integers(0,max(1,int(N*.35)));m=min(len(a),N-o);p=rng.uniform(.2,.8);r[o:o+m,0]+=a[:m]*p;r[o:o+m,1]+=a[:m]*(1-p)
-        x+=lp(r,{'s':9000,'p':8000,'m':6000,'a':4500,'b':3600}[sz])/np.abs(r).max()*.7
-        x=rev(x,t,w,dark=d);u=np.linspace(0,1,N);x*=(np.minimum(1,u*du/.35)*np.minimum(1,(1-u)/.35))[:,None];return save(k,x,.85)
-    if kind=='app':
-        fs={'s':['2-60900-A','5-221950-A','4-205738-A'],'p':['3-149465-A','4-189833-A','2-60900-A'],'m':['4-189828-A','4-189836-A','5-218494-A'],'a':['5-218494-A','4-189832-A','4-189838-A','5-249937-A'],'b':['5-218494-A','4-189832-A','4-189838-A','5-249937-A']}[sz]
-        c=[rd(E_+f+'-22.wav') for f in fs];N=int(14*FS);x=np.zeros((N,2),'float32')
-        for i in range({'s':8,'p':14,'m':26,'a':50,'b':70}[sz]):
-            a=pitch(c[i%len(c)],rng.uniform(.88,1.12));h=FS//3;m=len(a);w=np.ones(m,'float32');w[:h]=np.linspace(0,1,h);w[-h:]=np.linspace(1,0,h);a=a*w;o=rng.integers(N);p=rng.uniform(.1,.9);ii=(o+np.arange(m))%N;x[ii,0]+=a*p;x[ii,1]+=a*(1-p)
-        x=rev(lp(x,{'s':12000,'p':10000,'m':7000,'a':5000,'b':3800}[sz]),{'s':.4,'p':.8,'m':1.5,'a':2.6,'b':3.5}[sz],{'s':.12,'p':.25,'m':.45,'a':.65,'b':.75}[sz]);return save(k,x)
+    if kind=='cheer': # a burst of cheering: recorded crowds, with single voices and whistles on top
+        n,near,w,t,d,cl,du,top=[(24,.95,.14,.45,10000,5000,4.5,13000),(80,.7,.24,.8,8500,4500,5.5,11000),(260,.4,.36,1.4,7000,3800,7,9500),(600,.2,.46,2.3,6000,3200,9,8000),(900,.16,.4,1.7,6000,3000,11,7500)][i];N=int(du*FS)
+        voices=[s for s in(scream(f,rng) for f in sorted(glob.glob(V+'vo_*.wav'))) if s is not None]+vo('sh',4)
+        x=bed(voices,n,du,rng,near=near,tenv=lambda r:min(.8,r.gamma(1.6,.13)),cut=(cl,14000));x*=.1/np.sqrt((x**2).mean())
+        real=[rd(FR+'cheer1.ogg'),rd(FR+'sg_cheers.mp3')]+esc('5-221567-A','5-221568-A');clap=esc('4-205738-A','1-104089-A') if i<2 else esc('5-262957-A','5-249937-A')
+        r=lay(real,[3,6,14,28,44][i],N,rng,once=.4);x=x*[1,.8,.55,.42,.36][i]+lp(r,top)*[.7,.9,1.1,1.2,1.25][i]+lp(lay(clap,[2,4,8,12,16][i],N,rng,once=.5),top)*[.5,.45,.4,.35,.3][i]
+        for _ in range([1,3,6,9,12][i]):
+            q=whistle(rng)*rng.uniform(.3,1.1)*[1.6,1.4,1.1,.9,.8][i];o=int(min(rng.gamma(2,.14),.8)*(N-len(q)));p=rng.random();x[o:o+len(q),0]+=q*p;x[o:o+len(q),1]+=q*(1-p)
+        x=rev(x,t,w,dark=d);u=np.linspace(0,1,N);x*=(np.minimum(1,u*du/.25)*np.minimum(1,(1-u)/.4)**1.3)[:,None];return save(k,x,.85)
+    if kind=='app': # steady applause after a song
+        fs=[('1-104089-A','4-205738-A','3-130330-A'),('4-205738-A','3-130330-A','3-138114-A'),('4-189828-A','4-189832-A','5-249937-A','3-138114-A'),('5-262957-A','5-249937-A','4-189832-A','4-205738-A'),('5-262957-A','5-249937-A','4-189832-A','4-205738-A')][i];N=14*FS
+        x=lp(lay(esc(*fs),[7,12,18,24,28][i],N,rng),[14000,12000,11000,9500,8500][i])
+        if i:x+=lp(lay([rd(FR+'cheer1.ogg'),rd(FR+'sg_cheers.mp3')]+esc('5-221567-A','5-221568-A'),[0,4,8,16,26][i],N,rng),9000)*[0,.25,.4,.55,.75][i]
+        for _ in range([0,1,3,6,9][i]):
+            q=whistle(rng)*rng.uniform(.3,.9);o=int(rng.integers(N-len(q)));p=rng.random();x[o:o+len(q),0]+=q*p;x[o:o+len(q),1]+=q*(1-p)
+        return save(k,rev(x,[.4,.8,1.4,2.2,1.6][i],[.08,.16,.28,.38,.34][i],dark=[10000,8500,7500,6500,6500][i]))
     if kind=='clap': # everyone clapping on the beat, one hit
-        n,sp,t,w,d={'s':(12,.018,.4,.2,9000),'p':(45,.022,.8,.3,7000),'m':(250,.03,1.4,.5,5000),'a':(900,.045,2.2,.65,3800),'b':(1600,.06,2.8,.75,3000)}[sz];N=int(1.6*FS);x=np.zeros((N,2),'float32')
-        for i in range(n):
-            f=rng.uniform(700,2100);m=int(.05*FS);T=np.arange(m)/FS;b=rng.standard_normal(m)*np.exp(-T*rng.uniform(90,170));b=sosfilt(butter(1,[f*.6,f*1.7],'bp',fs=FS,output='sos'),b);o=int(max(0,.07+rng.normal(0,sp))*FS);p=rng.random();g=rng.uniform(.3,1);x[o:o+m,0]+=b*g*p;x[o:o+m,1]+=b*g*(1-p)
-        return save(k,rev(lp(x,d*1.4),t,w,dark=d),.8,'96k')
-    if kind=='hey':
-        c=[rd(f) for f in sorted(glob.glob(V+'vo_*.wav')) if int(f[-6:-4])%6==3]
-        n,sp,t,w,d={'m':(120,.03,1.4,.5,4500),'a':(500,.045,2.4,.7,3200),'b':(900,.06,3.2,.8,2600)}[sz];N=int(2*FS);x=np.zeros((N,2),'float32')
-        for i in range(n):
-            a=pitch(c[rng.integers(len(c))],rng.uniform(1.05,1.6));m=min(len(a),int(.33*FS));a=a[:m]*np.linspace(1,0,m)**.5;o=int(max(0,.1+rng.normal(0,sp))*FS);p=rng.random();x[o:o+m,0]+=a*p;x[o:o+m,1]+=a*(1-p)
-        return save(k,rev(lp(x,d*1.3),t,w,dark=d),.8,'96k')
+        n,sp,t,w,d=[(12,.014,.4,.12,10000),(40,.017,.7,.2,9000),(180,.021,1.1,.3,7500),(420,.027,1.7,.36,6500),(600,.031,1.4,.34,6500)][i];N=int(1.4*FS);x=np.zeros((N,2),'float32');C=claps()
+        for _ in range(n):
+            q=pitch(C[rng.integers(len(C))],rng.uniform(.8,1.25));o=int(max(0,.075+rng.normal(0,sp))*FS);p=rng.random();g=rng.uniform(.3,1);x[o:o+len(q),0]+=q*g*p;x[o:o+len(q),1]+=q*g*(1-p)
+        return save(k,rev(lp(hp(x,250),[15000,13000,11000,9500,9000][i]),t,w,dark=d),.8,'96k')
+    if kind=='hey': # the whole room shouting "hey", one hit
+        # plain voices with some bite added; bending them any further turns the crowd into a hiss
+        c=[]
+        for y in vo('hey'):
+            z=hp(y+.6*hp(lp(y,5000),1200),160);c.append((z/np.sqrt((z**2).mean())*.1).astype('float32'))
+        n,sp,t,w,d=[None,None,(90,.017,1.1,.24,8000),(220,.021,1.8,.32,7000),(320,.024,1.4,.3,7000)][i];N=int(1.7*FS);x=np.zeros((N,2),'float32')
+        for _ in range(n):
+            a=pitch(c[rng.integers(len(c))],rng.uniform(.95,1.14));o=int(max(0,.09+rng.normal(0,sp))*FS);p=rng.random();g=rng.uniform(.5,1)*(3 if rng.random()<.1 else 1);x[o:o+len(a),0]+=a*p*g;x[o:o+len(a),1]+=a*(1-p)*g
+        return save(k,rev(lp(x,[0,0,9000,7500,7000][i]),t,w,dark=d),.8,'96k')
+# the singer talking to the crowd between songs, close on the microphone
+def says(_):
+    for f in sorted(glob.glob(WORK+'vo/say_*.wav')):
+        a=hp(rd(f),150);a=a+hp(a,2200)*1.6;a=np.tanh(a/np.abs(a).max()*2.2)*.75;n=os.path.basename(f)[:-4];sf.write(O+n+'.wav',a,FS);subprocess.run(['ffmpeg','-v','error','-y','-i',O+n+'.wav','-ac','1','-b:a','64k',G+n+'.mp3'],check=True)
 def shouts(_):
     n=0
     for i in range(60):
@@ -83,6 +118,7 @@ def shouts(_):
         sf.write(O+f'sh_{i:02d}.wav',y,r);subprocess.run(['ffmpeg','-v','error','-y','-i',O+f'sh_{i:02d}.wav','-ac','1','-b:a','48k',G+f'shout_{i:02d}.mp3'],check=True);n+=1
     print('shouts',n)
 if __name__=='__main__':
-    ks=[f'{a}_{b}' for a in('mur','cheer','app','clap') for b in 'spmab']+['hey_m','hey_a','hey_b']
+    import sys
+    ks=sys.argv[1:] or [f'{a}_{b}' for a in('mur','cheer','app','clap') for b in 'spmab']+['hey_m','hey_a','hey_b']
     with PP(4) as e:
-        s=e.submit(shouts,0);list(e.map(one,ks));s.result()
+        s=[e.submit(shouts,0),e.submit(says,0)];list(e.map(one,ks));[x.result() for x in s]
